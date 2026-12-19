@@ -100,7 +100,7 @@ npm install
 cp .env.example .env
 ```
 
-Configure your local environment variables in `backend/.env` using `backend/.env.example` as a reference.
+Configure your local environment variables in `backend/.env` using `backend/.env.example` as a reference. Keep `.env` out of version control and use a strong, unique `JWT_SECRET` for each environment.
 
 Start the backend server:
 ```bash
