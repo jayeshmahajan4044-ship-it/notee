@@ -158,6 +158,16 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> clearSession() async {
+    await _tokenStorage.clearToken();
+    await _tokenStorage.saveRememberedEmail(null);
+    _rememberedEmail = null;
+    _user = null;
+    _status = AuthStatus.unauthenticated;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   Future<void> handleUnauthorized() async {
     if (_status == AuthStatus.unauthenticated) return;
     await _tokenStorage.clearToken();

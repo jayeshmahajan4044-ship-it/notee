@@ -202,6 +202,7 @@ All protected routes require `Authorization: Bearer <token>`.
 - `GET /api/v1/users/profile` — Get current user profile.
 - `PATCH /api/v1/users/profile` — Update `name` and/or `email`.
 - `PATCH /api/v1/users/change-password` — Verify `currentPassword` and set `newPassword`.
+- `DELETE /api/v1/users/profile` — Verify `password` and permanently delete the authenticated user and all their tasks.
 
 ---
 

@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import env from '../config/env.js';
+import Task from '../models/Task.js';
 import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 
@@ -58,4 +59,19 @@ export async function changeUserPassword(userId, { currentPassword, newPassword 
 
   user.passwordHash = await bcrypt.hash(newPassword, env.bcryptSaltRounds);
   await user.save();
+}
+
+export async function deleteUserAccount(userId, { password }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  const matches = await bcrypt.compare(password, user.passwordHash);
+  if (!matches) {
+    throw new ApiError(401, 'Password is incorrect');
+  }
+
+  await Task.deleteMany({ userId });
+  await User.findByIdAndDelete(userId);
 }

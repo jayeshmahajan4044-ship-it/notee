@@ -431,5 +431,33 @@ describe('Notee API — Authentication, User Isolation, and Task Management', ()
       assert.equal(newLogin.status, 200);
       assert.ok(newLogin.body.data.token);
     });
+
+    it('deletes account and associated tasks after verifying password', async () => {
+      const wrongPassword = await request(app)
+        .delete('/api/v1/users/profile')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ password: 'WrongPassword1' });
+      assert.equal(wrongPassword.status, 401);
+
+      const deleteRes = await request(app)
+        .delete('/api/v1/users/profile')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ password: 'NewPassword789' });
+      assert.equal(deleteRes.status, 200);
+
+      const meAfterDelete = await request(app)
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${tokenA}`);
+      assert.equal(meAfterDelete.status, 401);
+
+      const remainingTasksA = await Task.countDocuments({ userId: userA.id });
+      assert.equal(remainingTasksA, 0);
+
+      const userBTasks = await request(app)
+        .get('/api/v1/tasks')
+        .set('Authorization', `Bearer ${tokenB}`);
+      assert.equal(userBTasks.status, 200);
+      assert.equal(userBTasks.body.data.tasks.length, 1);
+    });
   });
 });

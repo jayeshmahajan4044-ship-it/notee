@@ -277,6 +277,141 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _showDeleteAccountSheet(BuildContext context) async {
+    final passwordCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    var obscurePassword = true;
+    context.read<ProfileProvider>().clearError();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.s24,
+                AppSpacing.s24,
+                AppSpacing.s24,
+                MediaQuery.of(sheetCtx).viewInsets.bottom + AppSpacing.s24,
+              ),
+              child: Consumer<ProfileProvider>(
+                builder: (c, p, _) => Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Delete account',
+                        style: c.textTheme.headlineMedium?.copyWith(
+                          color: c.noteeColors.error,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.s8),
+                      Text(
+                        'This permanently deletes your account and all your tasks. This action cannot be undone.',
+                        style: c.textTheme.bodyMedium?.copyWith(
+                          color: c.noteeColors.secondaryText,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.s16),
+                      if (p.errorMessage != null) ...[
+                        Text(
+                          p.errorMessage!,
+                          style: c.textTheme.bodyMedium?.copyWith(
+                            color: c.noteeColors.error,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s12),
+                      ],
+                      Text('Confirm password', style: c.textTheme.labelLarge),
+                      const SizedBox(height: AppSpacing.s8),
+                      TextFormField(
+                        controller: passwordCtrl,
+                        obscureText: obscurePassword,
+                        validator: AppValidators.loginPassword,
+                        decoration: InputDecoration(
+                          suffixIcon: IconButton(
+                            onPressed: () => setSheetState(
+                              () => obscurePassword = !obscurePassword,
+                            ),
+                            icon: Icon(
+                              obscurePassword
+                                  ? LucideIcons.eye
+                                  : LucideIcons.eyeOff,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.s24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton(
+                          onPressed: p.isBusy
+                              ? null
+                              : () async {
+                                  if (!(formKey.currentState?.validate() ??
+                                      false)) {
+                                    return;
+                                  }
+                                  final ok = await p.deleteAccount(
+                                    password: passwordCtrl.text,
+                                  );
+                                  if (ok && sheetCtx.mounted) {
+                                    Navigator.of(sheetCtx).pop();
+                                    if (context.mounted) {
+                                      context.read<TaskProvider>().resetState();
+                                      await context
+                                          .read<AuthProvider>()
+                                          .clearSession();
+                                      if (context.mounted) {
+                                        context.go('/login');
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Account deleted'),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: c.noteeColors.error,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: p.isBusy
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Permanently delete account'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    passwordCtrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.noteeColors;
@@ -424,13 +559,27 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.s24),
               NoteeCard(
                 padding: EdgeInsets.zero,
-                child: _SettingsTile(
-                  icon: LucideIcons.logOut,
-                  title: 'Sign out',
-                  titleColor: colors.error,
-                  iconColor: colors.error,
-                  showChevron: false,
-                  onTap: () => _confirmLogout(context),
+                child: Column(
+                  children: [
+                    _SettingsTile(
+                      icon: LucideIcons.logOut,
+                      title: 'Sign out',
+                      titleColor: colors.error,
+                      iconColor: colors.error,
+                      showChevron: false,
+                      onTap: () => _confirmLogout(context),
+                    ),
+                    const Divider(),
+                    _SettingsTile(
+                      icon: LucideIcons.trash2,
+                      title: 'Delete account',
+                      subtitle: 'Permanently remove your account and tasks',
+                      titleColor: colors.error,
+                      iconColor: colors.error,
+                      showChevron: false,
+                      onTap: () => _showDeleteAccountSheet(context),
+                    ),
+                  ],
                 ),
               ),
             ],

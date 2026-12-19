@@ -37,3 +37,11 @@ export const changePasswordSchema = z.object({
     newPassword: newPasswordSchema,
   }),
 });
+
+export const deleteAccountSchema = z.object({
+  body: z.object({
+    password: z
+      .string({ required_error: 'Password is required to delete account' })
+      .min(1, 'Password is required to delete account'),
+  }),
+});

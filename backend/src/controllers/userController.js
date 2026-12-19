@@ -28,3 +28,12 @@ export const changePassword = asyncHandler(async (req, res) => {
     data: null,
   });
 });
+
+export const deleteAccount = asyncHandler(async (req, res) => {
+  await userService.deleteUserAccount(req.user.id, req.validated.body);
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Account deleted successfully',
+    data: null,
+  });
+});

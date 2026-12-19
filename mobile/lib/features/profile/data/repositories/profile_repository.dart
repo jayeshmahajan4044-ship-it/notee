@@ -31,4 +31,10 @@ class ProfileRepository {
       'newPassword': newPassword,
     });
   }
+
+  Future<void> deleteAccount({required String password}) async {
+    await _api.delete('/users/profile', data: {
+      'password': password,
+    });
+  }
 }
