@@ -91,7 +91,7 @@ notee-personal-todo-app/
 - **Flutter SDK** 3.19+ (tested on Flutter 3.41.6 / Dart 3.11.4)
 
 ### 1. MongoDB Configuration
-Ensure MongoDB is running locally on `mongodb://127.0.0.1:27017` (or prepare your MongoDB Atlas URI).
+Ensure MongoDB is running locally on `mongodb://127.0.0.1:27017`, or use a MongoDB Atlas connection string.
 
 ### 2. Backend Setup
 ```bash
@@ -100,13 +100,13 @@ npm install
 cp .env.example .env
 ```
 
-Edit `backend/.env` with your local values (never commit `.env`):
+Configure environment variables in `backend/.env`:
 ```env
 PORT=5000
 NODE_ENV=development
 MONGODB_URI=mongodb://127.0.0.1:27017/notee_dev
 MONGODB_TEST_URI=mongodb://127.0.0.1:27017/notee_test
-JWT_SECRET=replace_with_a_long_random_64_char_secret_string
+JWT_SECRET=<your-64-char-random-secret>
 JWT_EXPIRES_IN=7d
 CORS_ORIGIN=http://localhost:3000,http://10.0.2.2:5000
 BCRYPT_SALT_ROUNDS=12
