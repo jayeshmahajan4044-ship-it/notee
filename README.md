@@ -128,11 +128,19 @@ cd mobile
 flutter pub get
 ```
 
-Run the app (defaults to `http://10.0.2.2:5000/api/v1` on Android emulator and `http://127.0.0.1:5000/api/v1` on desktop/web; override for physical devices via `--dart-define`):
+Run the app (defaults to `http://10.0.2.2:5000/api/v1` on Android emulator and `http://127.0.0.1:5000/api/v1` on desktop/web):
 ```bash
+# Android emulator / desktop / web
 flutter run
-# Or for a physical Android device on the same LAN:
+
+# Physical Android device over USB (run `adb reverse tcp:5000 tcp:5000` first)
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:5000/api/v1
+
+# Physical Android device on the same LAN
 flutter run --dart-define=API_BASE_URL=http://<YOUR_LAN_IP>:5000/api/v1
+
+# Standalone release APK against a deployed backend
+flutter build apk --release --dart-define=API_BASE_URL=https://<your-backend-domain>/api/v1
 ```
 
 ---
