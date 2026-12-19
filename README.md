@@ -100,17 +100,7 @@ npm install
 cp .env.example .env
 ```
 
-Configure environment variables in `backend/.env`:
-```env
-PORT=5000
-NODE_ENV=development
-MONGODB_URI=mongodb://127.0.0.1:27017/notee_dev
-MONGODB_TEST_URI=mongodb://127.0.0.1:27017/notee_test
-JWT_SECRET=<your-64-char-random-secret>
-JWT_EXPIRES_IN=7d
-CORS_ORIGIN=http://localhost:3000,http://10.0.2.2:5000
-BCRYPT_SALT_ROUNDS=12
-```
+Configure your local environment variables in `backend/.env` using `backend/.env.example` as a reference.
 
 Start the backend server:
 ```bash
