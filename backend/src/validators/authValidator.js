@@ -24,16 +24,51 @@ export const registerSchema = z.object({
   }),
 });
 
+const emailField = z
+  .string({ required_error: 'Email is required' })
+  .trim()
+  .email('Please enter a valid email address')
+  .max(160, 'Email must be at most 160 characters')
+  .transform((val) => val.toLowerCase());
+
+const otpField = z
+  .string({ required_error: 'Verification code is required' })
+  .trim()
+  .regex(/^\d{6}$/, 'Code must be a 6-digit number');
+
 export const loginSchema = z.object({
   body: z.object({
-    email: z
-      .string({ required_error: 'Email is required' })
-      .trim()
-      .email('Please enter a valid email address')
-      .transform((val) => val.toLowerCase()),
+    email: emailField,
     password: z
       .string({ required_error: 'Password is required' })
       .min(1, 'Password is required')
       .max(128, 'Password is too long'),
+  }),
+});
+
+export const verifyEmailSchema = z.object({
+  body: z.object({
+    email: emailField,
+    otp: otpField,
+  }),
+});
+
+export const resendVerificationSchema = z.object({
+  body: z.object({
+    email: emailField,
+  }),
+});
+
+export const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: emailField,
+  }),
+});
+
+export const resetPasswordSchema = z.object({
+  body: z.object({
+    email: emailField,
+    otp: otpField,
+    newPassword: passwordSchema,
   }),
 });

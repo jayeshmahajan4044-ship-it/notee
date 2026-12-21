@@ -22,6 +22,26 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    emailVerificationOtpHash: {
+      type: String,
+      select: false,
+    },
+    emailVerificationOtpExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    passwordResetOtpHash: {
+      type: String,
+      select: false,
+    },
+    passwordResetOtpExpiresAt: {
+      type: Date,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -31,6 +51,10 @@ const userSchema = new mongoose.Schema(
         delete ret._id;
         delete ret.__v;
         delete ret.passwordHash;
+        delete ret.emailVerificationOtpHash;
+        delete ret.emailVerificationOtpExpiresAt;
+        delete ret.passwordResetOtpHash;
+        delete ret.passwordResetOtpExpiresAt;
         return ret;
       },
     },
@@ -40,6 +64,10 @@ const userSchema = new mongoose.Schema(
         delete ret._id;
         delete ret.__v;
         delete ret.passwordHash;
+        delete ret.emailVerificationOtpHash;
+        delete ret.emailVerificationOtpExpiresAt;
+        delete ret.passwordResetOtpHash;
+        delete ret.passwordResetOtpExpiresAt;
         return ret;
       },
     },

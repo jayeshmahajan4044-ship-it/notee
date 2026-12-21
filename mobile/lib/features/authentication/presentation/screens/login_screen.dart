@@ -53,6 +53,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (ok && mounted) {
       context.go('/home');
+    } else if (!ok && auth.requiresVerification && mounted) {
+      final email =
+          Uri.encodeComponent(_emailController.text.trim().toLowerCase());
+      context.go('/verify-email?email=$email');
     }
   }
 
@@ -133,37 +137,52 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.s12),
-                InkWell(
-                  borderRadius: BorderRadius.circular(AppSpacing.s8),
-                  onTap: () => setState(() => _rememberEmail = !_rememberEmail),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Checkbox(
-                            value: _rememberEmail,
-                            onChanged: (v) =>
-                                setState(() => _rememberEmail = v ?? false),
-                            activeColor: colors.secondaryAccent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(AppSpacing.s8),
+                      onTap: () =>
+                          setState(() => _rememberEmail = !_rememberEmail),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.s4,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: Checkbox(
+                                value: _rememberEmail,
+                                onChanged: (v) =>
+                                    setState(() => _rememberEmail = v ?? false),
+                                activeColor: colors.secondaryAccent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: AppSpacing.s8),
+                            Text(
+                              'Remember my email',
+                              style: context.textTheme.bodyMedium?.copyWith(
+                                color: colors.secondaryText,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: AppSpacing.s8),
-                        Text(
-                          'Remember my email',
-                          style: context.textTheme.bodyMedium?.copyWith(
-                            color: colors.secondaryText,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    TextButton(
+                      onPressed: () {
+                        auth.clearError();
+                        context.go('/forgot-password');
+                      },
+                      child: const Text('Forgot password?'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.s24),
                 NoteePrimaryButton(

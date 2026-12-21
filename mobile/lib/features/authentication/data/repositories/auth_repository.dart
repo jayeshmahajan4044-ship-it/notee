@@ -13,7 +13,7 @@ class AuthRepository {
 
   final ApiClient _api;
 
-  Future<AuthResult> register({
+  Future<String> register({
     required String name,
     required String email,
     required String password,
@@ -24,10 +24,46 @@ class AuthRepository {
       'password': password,
     });
     final data = res['data'] as Map<String, dynamic>;
+    return data['email'] as String;
+  }
+
+  Future<AuthResult> verifyEmail({
+    required String email,
+    required String otp,
+  }) async {
+    final res = await _api.post('/auth/verify-email', data: {
+      'email': email.trim().toLowerCase(),
+      'otp': otp.trim(),
+    });
+    final data = res['data'] as Map<String, dynamic>;
     return AuthResult(
       user: UserModel.fromJson(data['user'] as Map<String, dynamic>),
       token: data['token'] as String,
     );
+  }
+
+  Future<void> resendVerification({required String email}) async {
+    await _api.post('/auth/resend-verification', data: {
+      'email': email.trim().toLowerCase(),
+    });
+  }
+
+  Future<void> forgotPassword({required String email}) async {
+    await _api.post('/auth/forgot-password', data: {
+      'email': email.trim().toLowerCase(),
+    });
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    await _api.post('/auth/reset-password', data: {
+      'email': email.trim().toLowerCase(),
+      'otp': otp.trim(),
+      'newPassword': newPassword,
+    });
   }
 
   Future<AuthResult> login({

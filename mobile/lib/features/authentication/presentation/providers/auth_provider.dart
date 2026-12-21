@@ -19,6 +19,7 @@ class AuthProvider extends ChangeNotifier {
   AuthStatus _status = AuthStatus.unknown;
   UserModel? _user;
   bool _isBusy = false;
+  bool _requiresVerification = false;
   bool _onboardingSeen = false;
   String? _rememberedEmail;
   String? _errorMessage;
@@ -26,14 +27,16 @@ class AuthProvider extends ChangeNotifier {
   AuthStatus get status => _status;
   UserModel? get user => _user;
   bool get isBusy => _isBusy;
+  bool get requiresVerification => _requiresVerification;
   bool get onboardingSeen => _onboardingSeen;
   String? get rememberedEmail => _rememberedEmail;
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _status == AuthStatus.authenticated && _user != null;
 
   void clearError() {
-    if (_errorMessage != null) {
+    if (_errorMessage != null || _requiresVerification) {
       _errorMessage = null;
+      _requiresVerification = false;
       notifyListeners();
     }
   }
@@ -76,17 +79,42 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _isBusy = true;
     _errorMessage = null;
+    _requiresVerification = false;
     notifyListeners();
 
     try {
-      final result = await _repository.register(
+      await _repository.register(
         name: name,
         email: email,
         password: password,
       );
+      return true;
+    } on AppException catch (e) {
+      _errorMessage = e.message;
+      return false;
+    } catch (_) {
+      _errorMessage = 'Could not create your account. Please try again.';
+      return false;
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> verifyEmail({
+    required String email,
+    required String otp,
+  }) async {
+    _isBusy = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final result = await _repository.verifyEmail(email: email, otp: otp);
       await _tokenStorage.saveToken(result.token);
       await _tokenStorage.markOnboardingSeen();
       _onboardingSeen = true;
+      _requiresVerification = false;
       _user = result.user;
       _status = AuthStatus.authenticated;
       return true;
@@ -94,7 +122,75 @@ class AuthProvider extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (_) {
-      _errorMessage = 'Could not create your account. Please try again.';
+      _errorMessage = 'Verification failed. Please try again.';
+      return false;
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> resendVerification({required String email}) async {
+    _isBusy = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await _repository.resendVerification(email: email);
+      return true;
+    } on AppException catch (e) {
+      _errorMessage = e.message;
+      return false;
+    } catch (_) {
+      _errorMessage = 'Could not resend verification code.';
+      return false;
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> forgotPassword({required String email}) async {
+    _isBusy = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await _repository.forgotPassword(email: email);
+      return true;
+    } on AppException catch (e) {
+      _errorMessage = e.message;
+      return false;
+    } catch (_) {
+      _errorMessage = 'Could not send reset code. Please try again.';
+      return false;
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    _isBusy = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await _repository.resetPassword(
+        email: email,
+        otp: otp,
+        newPassword: newPassword,
+      );
+      return true;
+    } on AppException catch (e) {
+      _errorMessage = e.message;
+      return false;
+    } catch (_) {
+      _errorMessage = 'Could not reset password. Please try again.';
       return false;
     } finally {
       _isBusy = false;
@@ -130,6 +226,7 @@ class AuthProvider extends ChangeNotifier {
       _status = AuthStatus.authenticated;
       return true;
     } on AppException catch (e) {
+      _requiresVerification = e.statusCode == 403;
       _errorMessage = e.message;
       return false;
     } catch (_) {

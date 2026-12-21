@@ -64,7 +64,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
 
     if (ok && mounted) {
-      context.go('/home');
+      final email = Uri.encodeComponent(_emailController.text.trim().toLowerCase());
+      context.go('/verify-email?email=$email');
     }
   }
 

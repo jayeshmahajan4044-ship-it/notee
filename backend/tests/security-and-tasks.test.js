@@ -13,6 +13,7 @@ const { default: app } = await import('../src/app.js');
 const { connectDatabase, disconnectDatabase } = await import('../src/config/database.js');
 const { default: User } = await import('../src/models/User.js');
 const { default: Task } = await import('../src/models/Task.js');
+const { testOtpOutbox } = await import('../src/utils/email.js');
 
 describe('Notee API — Authentication, User Isolation, and Task Management', () => {
   let userA;
@@ -33,18 +34,27 @@ describe('Notee API — Authentication, User Isolation, and Task Management', ()
   });
 
   describe('Authentication & Validation', () => {
-    it('rejects invalid email during registration', async () => {
-      const res = await request(app).post('/api/v1/auth/register').send({
+    it('rejects invalid and disposable emails during registration', async () => {
+      const invalidRes = await request(app).post('/api/v1/auth/register').send({
         name: 'Bad Email',
         email: 'not-an-email',
         password: 'Password123',
       });
 
-      assert.equal(res.status, 400);
-      assert.equal(res.body.success, false);
+      assert.equal(invalidRes.status, 400);
+      assert.equal(invalidRes.body.success, false);
+
+      const disposableRes = await request(app).post('/api/v1/auth/register').send({
+        name: 'Disposable User',
+        email: 'temp@mailinator.com',
+        password: 'Password123',
+      });
+
+      assert.equal(disposableRes.status, 400);
+      assert.equal(disposableRes.body.success, false);
     });
 
-    it('1. registers User A and never exposes passwordHash', async () => {
+    it('1. registers User A, verifies email OTP, and never exposes passwordHash', async () => {
       const res = await request(app).post('/api/v1/auth/register').send({
         name: 'Aarav Mehta',
         email: 'Aarav@Example.com',
@@ -53,12 +63,31 @@ describe('Notee API — Authentication, User Isolation, and Task Management', ()
 
       assert.equal(res.status, 201);
       assert.equal(res.body.success, true);
-      assert.ok(res.body.data.token);
-      assert.equal(res.body.data.user.email, 'aarav@example.com');
-      assert.equal(res.body.data.user.passwordHash, undefined);
+      assert.equal(res.body.data.requiresVerification, true);
+      assert.equal(res.body.data.email, 'aarav@example.com');
 
-      userA = res.body.data.user;
-      tokenA = res.body.data.token;
+      const unverifiedLogin = await request(app).post('/api/v1/auth/login').send({
+        email: 'aarav@example.com',
+        password: 'Password123',
+      });
+      assert.equal(unverifiedLogin.status, 403);
+
+      const otp = testOtpOutbox.get('verify:aarav@example.com');
+      assert.match(otp, /^\d{6}$/);
+
+      const verifyRes = await request(app).post('/api/v1/auth/verify-email').send({
+        email: 'aarav@example.com',
+        otp,
+      });
+
+      assert.equal(verifyRes.status, 200);
+      assert.ok(verifyRes.body.data.token);
+      assert.equal(verifyRes.body.data.user.email, 'aarav@example.com');
+      assert.equal(verifyRes.body.data.user.isEmailVerified, true);
+      assert.equal(verifyRes.body.data.user.passwordHash, undefined);
+
+      userA = verifyRes.body.data.user;
+      tokenA = verifyRes.body.data.token;
     });
 
     it('rejects duplicate registration with normalized email', async () => {
@@ -72,7 +101,7 @@ describe('Notee API — Authentication, User Isolation, and Task Management', ()
       assert.equal(res.body.success, false);
     });
 
-    it('2. registers User B', async () => {
+    it('2. registers and verifies User B', async () => {
       const res = await request(app).post('/api/v1/auth/register').send({
         name: 'Maya Kapoor',
         email: 'maya@example.com',
@@ -80,11 +109,50 @@ describe('Notee API — Authentication, User Isolation, and Task Management', ()
       });
 
       assert.equal(res.status, 201);
-      assert.ok(res.body.data.token);
-      assert.equal(res.body.data.user.passwordHash, undefined);
+      assert.equal(res.body.data.requiresVerification, true);
 
-      userB = res.body.data.user;
-      tokenB = res.body.data.token;
+      const otp = testOtpOutbox.get('verify:maya@example.com');
+      const verifyRes = await request(app).post('/api/v1/auth/verify-email').send({
+        email: 'maya@example.com',
+        otp,
+      });
+
+      assert.equal(verifyRes.status, 200);
+      assert.ok(verifyRes.body.data.token);
+      assert.equal(verifyRes.body.data.user.passwordHash, undefined);
+
+      userB = verifyRes.body.data.user;
+      tokenB = verifyRes.body.data.token;
+    });
+
+    it('supports forgot-password and reset-password with OTP', async () => {
+      const forgotRes = await request(app).post('/api/v1/auth/forgot-password').send({
+        email: 'maya@example.com',
+      });
+      assert.equal(forgotRes.status, 200);
+
+      const resetOtp = testOtpOutbox.get('reset:maya@example.com');
+      assert.match(resetOtp, /^\d{6}$/);
+
+      const badReset = await request(app).post('/api/v1/auth/reset-password').send({
+        email: 'maya@example.com',
+        otp: '000000',
+        newPassword: 'MayaNewPassword1',
+      });
+      assert.equal(badReset.status, 400);
+
+      const goodReset = await request(app).post('/api/v1/auth/reset-password').send({
+        email: 'maya@example.com',
+        otp: resetOtp,
+        newPassword: 'MayaNewPassword1',
+      });
+      assert.equal(goodReset.status, 200);
+
+      const loginNew = await request(app).post('/api/v1/auth/login').send({
+        email: 'maya@example.com',
+        password: 'MayaNewPassword1',
+      });
+      assert.equal(loginNew.status, 200);
     });
 
     it('rejects login with incorrect password', async () => {

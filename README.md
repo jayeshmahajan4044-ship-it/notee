@@ -183,8 +183,12 @@ Indexes: `{ userId: 1, createdAt: -1 }`, `{ userId: 1, isCompleted: 1, dueDate: 
 All protected routes require `Authorization: Bearer <token>`.
 
 ### Authentication
-- `POST /api/v1/auth/register` — Register `{ name, email, password }`. Returns `201` with `{ user, token }`.
-- `POST /api/v1/auth/login` — Authenticate `{ email, password }`. Returns `200` with `{ user, token }`.
+- `POST /api/v1/auth/register` — Validate email domain (MX check), create/update unverified account, and send 6-digit verification OTP.
+- `POST /api/v1/auth/verify-email` — Verify `{ email, otp }`, activate account, and return `{ user, token }`.
+- `POST /api/v1/auth/resend-verification` — Resend 6-digit verification OTP to an unverified account.
+- `POST /api/v1/auth/forgot-password` — Send 6-digit password reset OTP to `{ email }`.
+- `POST /api/v1/auth/reset-password` — Verify `{ email, otp, newPassword }` and update password.
+- `POST /api/v1/auth/login` — Authenticate verified `{ email, password }`. Returns `200` with `{ user, token }` (or `403` if email is unverified).
 - `POST /api/v1/auth/logout` — Protected. Returns `200` acknowledgement.
 - `GET /api/v1/auth/me` — Protected. Returns authenticated `{ user }`.
 
