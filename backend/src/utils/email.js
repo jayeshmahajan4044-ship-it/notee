@@ -115,6 +115,37 @@ export async function sendOtpEmail({ to, code, purpose }) {
       </div>
     `;
 
+  if (env.gmailWebhookUrl) {
+    const res = await fetch(env.gmailWebhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: env.gmailWebhookSecret,
+        to,
+        subject,
+        text: textBody,
+        html: htmlBody,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new ApiError(502, `Email delivery failed (${res.status}): ${errText}`);
+    }
+
+    const bodyText = await res.text().catch(() => '');
+    try {
+      const parsed = JSON.parse(bodyText);
+      if (parsed && parsed.ok === false) {
+        throw new ApiError(502, parsed.error || 'Email delivery failed');
+      }
+    } catch (e) {
+      if (e instanceof ApiError) throw e;
+    }
+    return;
+  }
+
   if (env.brevoApiKey) {
     const senderRaw = env.smtp.from || env.smtp.user;
     const match = senderRaw.match(/^(.*)<([^>]+)>$/);

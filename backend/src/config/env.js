@@ -32,6 +32,8 @@ const env = {
   },
   brevoApiKey: process.env.BREVO_API_KEY || '',
   resendApiKey: process.env.RESEND_API_KEY || '',
+  gmailWebhookUrl: process.env.GMAIL_WEBHOOK_URL || '',
+  gmailWebhookSecret: process.env.GMAIL_WEBHOOK_SECRET || '',
 };
 
 export default env;
