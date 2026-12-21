@@ -34,6 +34,9 @@ function getTransporter() {
       host: env.smtp.host,
       port: env.smtp.port,
       secure: env.smtp.port === 465,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       auth: {
         user: env.smtp.user,
         pass: env.smtp.pass,
@@ -100,13 +103,8 @@ export async function sendOtpEmail({ to, code, purpose }) {
     ? 'Use the 6-digit code below to verify your email address and activate your Notee account.'
     : 'Use the 6-digit code below to reset your Notee password.';
 
-  const transporter = getTransporter();
-  await transporter.sendMail({
-    from: env.smtp.from || env.smtp.user,
-    to,
-    subject,
-    text: `${heading}\n\n${description}\n\nCode: ${code}\n\nThis code expires in 10 minutes. If you did not request this, you can safely ignore this email.`,
-    html: `
+  const textBody = `${heading}\n\n${description}\n\nCode: ${code}\n\nThis code expires in 10 minutes. If you did not request this, you can safely ignore this email.`;
+  const htmlBody = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #17181D;">
         <h2 style="margin: 0 0 12px;">${heading}</h2>
         <p style="margin: 0 0 20px; color: #555761; line-height: 1.5;">${description}</p>
@@ -115,6 +113,69 @@ export async function sendOtpEmail({ to, code, purpose }) {
         </div>
         <p style="margin: 0; font-size: 13px; color: #858793;">This code expires in 10 minutes. If you did not request this, you can safely ignore this email.</p>
       </div>
-    `,
+    `;
+
+  if (env.brevoApiKey) {
+    const senderRaw = env.smtp.from || env.smtp.user;
+    const match = senderRaw.match(/^(.*)<([^>]+)>$/);
+    const sender = match
+      ? { name: match[1].trim() || 'Notee', email: match[2].trim() }
+      : { name: 'Notee', email: senderRaw.trim() };
+
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': env.brevoApiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender,
+        to: [{ email: to }],
+        subject,
+        textContent: textBody,
+        htmlContent: htmlBody,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new ApiError(502, `Email delivery failed (${res.status}): ${errText}`);
+    }
+    return;
+  }
+
+  if (env.resendApiKey) {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: env.smtp.from || 'Notee <onboarding@resend.dev>',
+        to: [to],
+        subject,
+        text: textBody,
+        html: htmlBody,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new ApiError(502, `Email delivery failed (${res.status}): ${errText}`);
+    }
+    return;
+  }
+
+  const transporter = getTransporter();
+  await transporter.sendMail({
+    from: env.smtp.from || env.smtp.user,
+    to,
+    subject,
+    text: textBody,
+    html: htmlBody,
   });
 }
