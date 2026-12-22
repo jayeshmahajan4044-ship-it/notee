@@ -147,6 +147,13 @@ flutter build apk --release --dart-define=API_BASE_URL=https://<your-backend-dom
 | `JWT_EXPIRES_IN` | JWT expiration window | `7d` |
 | `CORS_ORIGIN` | Comma-separated allowed browser origins | `http://localhost:3000` |
 | `BCRYPT_SALT_ROUNDS` | bcrypt cost factor | `12` |
+| `GMAIL_WEBHOOK_URL` | Google Apps Script Web App URL for OTP emails | — |
+| `GMAIL_WEBHOOK_SECRET` | Shared secret for Apps Script webhook | — |
+| `BREVO_API_KEY` | Optional Brevo HTTPS API key | — |
+| `RESEND_API_KEY` | Optional Resend HTTPS API key | — |
+| `SMTP_HOST` / `SMTP_PORT` | Optional SMTP host and port | `smtp.gmail.com` / `587` |
+| `SMTP_USER` / `SMTP_PASS` | Optional SMTP credentials | — |
+| `SMTP_FROM` | Sender display name and email | — |
 
 ---
 
